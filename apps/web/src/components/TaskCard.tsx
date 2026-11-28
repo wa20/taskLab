@@ -4,6 +4,7 @@ import type { ITask, ITaskStatus } from "@tasklab/core";
 type ITaskCardProps = {
     task: ITask
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
+    onEdit: (taskId: string) => void
 }
 
 
@@ -25,7 +26,6 @@ const TaskCard = (props: ITaskCardProps) => {
         }
      
       props.onStatusChange(props.task.id, selectedValue)
-
   }
 
  
@@ -43,6 +43,8 @@ const TaskCard = (props: ITaskCardProps) => {
             <option value="in-progress">In Progress</option>
             <option value="done">Done</option>
         </select>
+
+    <button type="button" onClick={() => props.onEdit(props.task.id)}>Edit</button>
         
     </article>
     

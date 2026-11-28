@@ -6,6 +6,7 @@ type ITaskColumnProps = {
     status: ITaskStatus, 
     tasks: readonly ITask[],
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
+    onEdit: (taskId: string) => void
 }
 
 const TaskColumn = (props: ITaskColumnProps) => {
@@ -23,7 +24,11 @@ const TaskColumn = (props: ITaskColumnProps) => {
             {props.tasks.map(task => {
 
                 return <li key={task.id}>
-                        <TaskCard task={task} onStatusChange={props.onStatusChange}/>
+                        <TaskCard 
+                          task={task} 
+                          onStatusChange={props.onStatusChange}
+                          onEdit={props.onEdit}
+                          />
                     </li>
             
             })}

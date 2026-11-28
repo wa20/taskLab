@@ -11,8 +11,10 @@ import './styles/app.css'
 function App() {
   const [tasks, setTasks] = useState<ITask[]>(demoTasks)
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
 
   const summary = getTaskSummary(tasks)
+  const editingTask = tasks.find(task => task.id === editingTaskId)
 
   const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
    setTasks((previousTasks) => {
@@ -22,11 +24,11 @@ function App() {
   }
 
   const handleCancelButton = () => {
-   return setIsTaskFormOpen(false)
+      setEditingTaskId(null)
+      setIsTaskFormOpen(false)
   }
 
   const handleOnCreateButton = (title: string, priority: ITaskPriority) => {
-    
     const newTask: ITask = {
       id: crypto.randomUUID(),
       title: title,
@@ -44,6 +46,27 @@ function App() {
     console.log('newTask: ', {newTask})
   }
 
+
+  const handleEditTask = (taskId: string ) => {
+    setEditingTaskId(taskId)
+    setIsTaskFormOpen(true)
+  }
+
+
+  const handleSaveTask = (title: string, priority: ITaskPriority) => {
+
+    if(editingTaskId === null) return
+
+    setTasks((previousTasks) => {
+        return updateTask(previousTasks, editingTaskId, {title: title, priority: priority})
+       
+    } ) 
+
+
+    setEditingTaskId(null)
+    setIsTaskFormOpen(false)
+  }
+
   return (
     <>
         <header className="app-header">
@@ -54,10 +77,26 @@ function App() {
             </p>
           </div>
           
-          <button type='button' onClick={() => setIsTaskFormOpen(true)}> New Task</button>
+          <button 
+            type='button' 
+            onClick={() => {
+               setEditingTaskId(null)
+               setIsTaskFormOpen(true)
+            }}>
+               New Task
+          </button>
         </header>
         <main className="app-main">
-          {isTaskFormOpen && <TaskForm onCreate={handleOnCreateButton} onCancel={handleCancelButton}/>}  
+
+          {editingTaskId && <p>Editting: {editingTask?.title} </p>}
+
+          {isTaskFormOpen && 
+            <TaskForm 
+              onSave={editingTask ? handleSaveTask : handleOnCreateButton}
+              onCancel={handleCancelButton} 
+              initialTask={editingTask}
+              key={editingTaskId ?? 'create'}
+              />}  
           <section className="summary-grid" aria-label="Task summary">
             <SummaryCards  total={summary.total} inProgress={summary.inProgress} done={summary.done} />
           </section>
@@ -65,7 +104,11 @@ function App() {
             <Toolbar />
           </section>
           <section aria-label="Task board">
-            <TaskBoard tasks={tasks} onStatusChange={handleStatusChange}/>
+            <TaskBoard 
+              tasks={tasks} 
+              onStatusChange={handleStatusChange} 
+              onEdit={handleEditTask}
+              />
           </section>
         </main>
     </>
