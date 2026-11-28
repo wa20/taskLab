@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ITask, ITaskPriority } from '@tasklab/core'
+import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
 import { getTaskSummary, updateTask, addTask } from '@tasklab/core'
 import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
@@ -13,9 +13,10 @@ function App() {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
 
   const summary = getTaskSummary(tasks)
-  const handleDemoStatusChange = () => {
+
+  const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
    setTasks((previousTasks) => {
-        return updateTask(previousTasks, 'task-101', { status: 'done' })
+        return updateTask(previousTasks, taskId, { status: nextStatus})
        
     } )  
   }
@@ -54,7 +55,6 @@ function App() {
           </div>
           
           <button type='button' onClick={() => setIsTaskFormOpen(true)}> New Task</button>
-          <button type='button' onClick={handleDemoStatusChange}> Mark Done</button>
         </header>
         <main className="app-main">
           {isTaskFormOpen && <TaskForm onCreate={handleOnCreateButton} onCancel={handleCancelButton}/>}  
@@ -65,7 +65,7 @@ function App() {
             <Toolbar />
           </section>
           <section aria-label="Task board">
-            <TaskBoard tasks={tasks}/>
+            <TaskBoard tasks={tasks} onStatusChange={handleStatusChange}/>
           </section>
         </main>
     </>

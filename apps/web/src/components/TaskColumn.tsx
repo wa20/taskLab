@@ -4,7 +4,8 @@ import TaskCard from './TaskCard'
 
 type ITaskColumnProps = {
     status: ITaskStatus, 
-    tasks: readonly ITask[]
+    tasks: readonly ITask[],
+    onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
 }
 
 const TaskColumn = (props: ITaskColumnProps) => {
@@ -22,7 +23,7 @@ const TaskColumn = (props: ITaskColumnProps) => {
             {props.tasks.map(task => {
 
                 return <li key={task.id}>
-                        <TaskCard task={task}/>
+                        <TaskCard task={task} onStatusChange={props.onStatusChange}/>
                     </li>
             
             })}

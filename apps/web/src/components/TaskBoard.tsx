@@ -1,10 +1,10 @@
-import type { ITask } from "@tasklab/core"
+import type { ITask, ITaskStatus } from "@tasklab/core"
 import { groupTasksByStatus } from "@tasklab/core"
 import TaskColumn from "./TaskColumn"
 
 type ITaskBoardProps = {
     tasks: readonly ITask[]
-
+    onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
 }
 
 const TaskBoard = (props: ITaskBoardProps) => {
@@ -13,9 +13,9 @@ const TaskBoard = (props: ITaskBoardProps) => {
 
   return (
     <div className="task-board">
-        <TaskColumn status={"todo"} tasks={groups.todo}/>
-        <TaskColumn status={"in-progress"} tasks={groups['in-progress']}/>
-        <TaskColumn status={'done'} tasks={groups.done}/>
+        <TaskColumn status={"todo"} tasks={groups.todo} onStatusChange={props.onStatusChange}/>
+        <TaskColumn status={"in-progress"} tasks={groups['in-progress']} onStatusChange={props.onStatusChange}/>
+        <TaskColumn status={'done'} tasks={groups.done} onStatusChange={props.onStatusChange}/>
     </div>
   )
 }
