@@ -7,6 +7,7 @@ type ITaskColumnProps = {
     tasks: readonly ITask[],
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
     onEdit: (taskId: string) => void
+    onDelete: (taskId: string) => void
 }
 
 const TaskColumn = (props: ITaskColumnProps) => {
@@ -28,6 +29,7 @@ const TaskColumn = (props: ITaskColumnProps) => {
                           task={task} 
                           onStatusChange={props.onStatusChange}
                           onEdit={props.onEdit}
+                          onDelete={props.onDelete}
                           />
                     </li>
             

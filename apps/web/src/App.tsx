@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
+import { deleteTask, type ITask, type ITaskPriority, type ITaskStatus } from '@tasklab/core'
 import { getTaskSummary, updateTask, addTask } from '@tasklab/core'
 import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
@@ -12,15 +12,25 @@ function App() {
   const [tasks, setTasks] = useState<ITask[]>(demoTasks)
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
+  const [operationError, setOperationError] = useState<string>('')
 
   const summary = getTaskSummary(tasks)
   const editingTask = tasks.find(task => task.id === editingTaskId)
 
   const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
-   setTasks((previousTasks) => {
-        return updateTask(previousTasks, taskId, { status: nextStatus})
-       
-    } )  
+
+    try {
+
+      const nextTasks = updateTask(tasks, taskId, { status: nextStatus })
+      
+      setTasks(nextTasks)  
+      setOperationError('')
+      
+    } catch {
+      setOperationError('Could not change task status. Please try again')
+    }
+
+   
   }
 
   const handleCancelButton = () => {
@@ -52,6 +62,23 @@ function App() {
     setIsTaskFormOpen(true)
   }
 
+  const onDelete = (taskId: string) => {
+
+    const confirmed = window.confirm('Delete this task?')
+    
+    if(!confirmed) return
+
+    setTasks((previousTasks) => {
+      return deleteTask(previousTasks, taskId)
+    })
+
+    if(taskId === editingTaskId) {
+      handleCancelButton()
+    }
+
+    console.log('delete: ', {taskId, confirmed})
+  }
+
 
   const handleSaveTask = (title: string, priority: ITaskPriority) => {
 
@@ -76,7 +103,6 @@ function App() {
               Manage your tasks
             </p>
           </div>
-          
           <button 
             type='button' 
             onClick={() => {
@@ -87,6 +113,7 @@ function App() {
           </button>
         </header>
         <main className="app-main">
+          {operationError && <p role="alert">{operationError}</p>}
 
           {editingTaskId && <p>Editting: {editingTask?.title} </p>}
 
@@ -104,10 +131,16 @@ function App() {
             <Toolbar />
           </section>
           <section aria-label="Task board">
+            {tasks.length === 0 && 
+            (
+              <p>No tasks yet. Select New Task to create one.</p>
+            )}
             <TaskBoard 
               tasks={tasks} 
               onStatusChange={handleStatusChange} 
               onEdit={handleEditTask}
+              onDelete={onDelete}
+              
               />
           </section>
         </main>

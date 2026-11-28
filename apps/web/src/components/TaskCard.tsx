@@ -5,6 +5,7 @@ type ITaskCardProps = {
     task: ITask
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
     onEdit: (taskId: string) => void
+    onDelete: (taskId: string) => void
 }
 
 
@@ -45,6 +46,7 @@ const TaskCard = (props: ITaskCardProps) => {
         </select>
 
     <button type="button" onClick={() => props.onEdit(props.task.id)}>Edit</button>
+    <button type="button" onClick={() => props.onDelete(props.task.id)}>Delete</button>
         
     </article>
     
