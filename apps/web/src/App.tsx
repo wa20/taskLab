@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { deleteTask, type ITask, type ITaskPriority, type ITaskStatus } from '@tasklab/core'
-import { getTaskSummary, updateTask, addTask, searchTasks } from '@tasklab/core'
+import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
+import {  deleteTask, getTaskSummary, updateTask, addTask, searchTasks } from '@tasklab/core'
 import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
 import Toolbar from './components/Toolbar'
+import type { IStatusFilter, IPriorityFilter } from './components/Toolbar'
 import TaskBoard from './components/TaskBoard'
 import TaskForm from './components/TaskForm'
 import './styles/app.css'
@@ -14,10 +15,21 @@ function App() {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string>('')
   const [searchQuery, setSearchQuery] = useState<string>('')
+  const [priorityFilter, setPriorityFilter] = useState<IPriorityFilter >('all')
+  const [statusFilter, setStatusFilter] = useState<IStatusFilter>('all')
 
   const summary = getTaskSummary(tasks)
-  const visibleTasks = searchTasks(tasks, searchQuery)
+  const searchedTasks = searchTasks(tasks, searchQuery)
   const editingTask = tasks.find(task => task.id === editingTaskId)
+
+  const priorityFiltered = priorityFilter === 'all' ? searchedTasks 
+    :
+    searchedTasks.filter(task => task.priority === priorityFilter) 
+
+
+  const visibleTasks =  statusFilter  === 'all' ? priorityFiltered
+    :
+    priorityFiltered.filter(task => task.status === statusFilter)
 
   const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
 
@@ -130,7 +142,14 @@ function App() {
             <SummaryCards  total={summary.total} inProgress={summary.inProgress} done={summary.done} />
           </section>
           <section className="toolbar" aria-label="Task filters">
-            <Toolbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+            <Toolbar 
+              searchQuery={searchQuery} 
+              onSearchChange={setSearchQuery} 
+              priorityFilter={priorityFilter}
+              onPriorityChange={setPriorityFilter}
+              statusFilter={statusFilter}
+              onStatusChange={setStatusFilter}
+              />
           </section>
           <section aria-label="Task board">
             {tasks.length === 0 && 
@@ -138,7 +157,7 @@ function App() {
               <p>No tasks yet. Select New Task to create one.</p>
             )}
             {(tasks.length > 0 && visibleTasks.length === 0) && (
-              <p>No tasks match your search.</p>
+              <p>No tasks match your search or filters.</p>
             )}
             <TaskBoard 
               tasks={visibleTasks} 
