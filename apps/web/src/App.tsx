@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
-import {  deleteTask, getTaskSummary, updateTask, addTask, searchTasks } from '@tasklab/core'
+import {  deleteTask, getTaskSummary, updateTask, addTask, searchTasks, sortTasks } from '@tasklab/core'
 import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
 import Toolbar from './components/Toolbar'
@@ -27,9 +27,13 @@ function App() {
     searchedTasks.filter(task => task.priority === priorityFilter) 
 
 
-  const visibleTasks =  statusFilter  === 'all' ? priorityFiltered
+  const statusFiltered =  statusFilter  === 'all' ? priorityFiltered
     :
     priorityFiltered.filter(task => task.status === statusFilter)
+
+
+  // Source tasks → search → priority filter → status filter → sort → groups
+  const visibleTasks = sortTasks(statusFiltered)
 
   const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
 
@@ -151,6 +155,7 @@ function App() {
               onStatusChange={setStatusFilter}
               />
           </section>
+          <p> Sorted by priority, then oldest first.</p>
           <section aria-label="Task board">
             {tasks.length === 0 && 
             (
