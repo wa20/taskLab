@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteTask, type ITask, type ITaskPriority, type ITaskStatus } from '@tasklab/core'
-import { getTaskSummary, updateTask, addTask } from '@tasklab/core'
+import { getTaskSummary, updateTask, addTask, searchTasks } from '@tasklab/core'
 import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
 import Toolbar from './components/Toolbar'
@@ -13,8 +13,10 @@ function App() {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string>('')
+  const [searchQuery, setSearchQuery] = useState<string>('')
 
   const summary = getTaskSummary(tasks)
+  const visibleTasks = searchTasks(tasks, searchQuery)
   const editingTask = tasks.find(task => task.id === editingTaskId)
 
   const handleStatusChange = (taskId: string, nextStatus: ITaskStatus) => {
@@ -128,15 +130,18 @@ function App() {
             <SummaryCards  total={summary.total} inProgress={summary.inProgress} done={summary.done} />
           </section>
           <section className="toolbar" aria-label="Task filters">
-            <Toolbar />
+            <Toolbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
           </section>
           <section aria-label="Task board">
             {tasks.length === 0 && 
             (
               <p>No tasks yet. Select New Task to create one.</p>
             )}
+            {(tasks.length > 0 && visibleTasks.length === 0) && (
+              <p>No tasks match your search.</p>
+            )}
             <TaskBoard 
-              tasks={tasks} 
+              tasks={visibleTasks} 
               onStatusChange={handleStatusChange} 
               onEdit={handleEditTask}
               onDelete={onDelete}

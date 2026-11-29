@@ -1,11 +1,24 @@
 
+type IToolBarProps = {
+  searchQuery: string
+  onSearchChange: (query: string) => void
+}
 
-const Toolbar = () => {
+const Toolbar = (props: IToolBarProps) => {
+
+
+
   return (
     <>  
     <div className="form-field">
         <label htmlFor="task-search">Search tasks</label>
-        <input type="search" id="task-search" placeholder="Search..."/>
+        <input 
+          type="search" 
+          id="task-search" 
+          placeholder="Search..."  
+          value={props.searchQuery}
+          onChange={(e) => props.onSearchChange(e.currentTarget.value)}
+          />
     </div>
         
     <div className="form-field">
