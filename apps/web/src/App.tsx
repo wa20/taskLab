@@ -10,7 +10,7 @@ import { useTasks } from './hooks/useTasks'
 import './styles/app.css'
 
 function App() {
-  const { tasks, setTasks, storageError, recoverStorage } = useTasks()
+  const { tasks, setTasks, storageError, recoverStorage, loadStatus, retryLoad } = useTasks()
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string>('')
@@ -114,6 +114,8 @@ function App() {
 
   return (
     <>
+      { loadStatus === 'loading'  && <p role="status">Loading tasks…</p>}
+      <div hidden={loadStatus === 'loading'}>
         <header className="app-header">
           <div>
             <h1>TaskLab</h1>
@@ -136,6 +138,7 @@ function App() {
             <>
               <p role="alert">{storageError}</p>
               <button type='button' onClick={recoverStorage}>Replace saved data with current tasks.</button>
+              {loadStatus === 'error' && <button type='button' onClick={retryLoad}>Retry loading</button> }
             </> 
             )}
           {operationError && <p role="alert">{operationError}</p>}
@@ -164,7 +167,7 @@ function App() {
           </section>
           <p> Sorted by priority, then oldest first.</p>
           <section aria-label="Task board">
-            {tasks.length === 0 && 
+            {loadStatus === 'ready' && tasks.length === 0 &&
             (
               <p>No tasks yet. Select New Task to create one.</p>
             )}
@@ -180,6 +183,7 @@ function App() {
               />
           </section>
         </main>
+      </div>
     </>
   )
 }

@@ -1,45 +1,25 @@
 import { useState, useEffect } from "react"
 import type { ITask } from "@tasklab/core"
-import { loadLocalTasks } from '../storage/local-task-source'
 
-import { demoTasks } from "../data/demo-tasks"
 import { localTaskRepository } from "../storage/local-task-repository"
 
-
-export type IInitialTaskState = {
-    tasks: ITask[]
-    storageError: string | null
-}
-
-export const loadInitialTaskState = (): IInitialTaskState => {
-  
-    try {
-      const savedTasks = loadLocalTasks()
-
-      return {
-        tasks: savedTasks ?? demoTasks,
-        storageError: null
-      }
-
-    } catch {
-        
-       return {
-            tasks: demoTasks,
-            storageError: 'Saved tasks could not be loaded. Your stored data has not been changed.' 
-        }
-    }
-}
-
 export const useTasks = () => {
-    const [initialLoad] = useState(loadInitialTaskState)
-    const [tasks, setTasks] = useState<ITask[]>(initialLoad.tasks)
+    const [tasks, setTasks] = useState<ITask[]>([])
+    const [loadAttempt, setLoadAttempt ] = useState(0)
+    const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
     const storageStatusStartingData = {
-        error: initialLoad.storageError,
-        canSave: initialLoad.storageError === null
-        }
+        error: null,
+        canSave: false
+    }
 
     const [storageStatus, setStorageStatus ] = useState<{ error: string | null; canSave: boolean }>(storageStatusStartingData)
+
+    const retryLoad = () => {
+        setLoadStatus('loading')
+        setStorageStatus({ error: null, canSave: false })
+        setLoadAttempt((prev) => prev + 1)
+    }
     
 
     const recoverStorage = async() => {
@@ -52,6 +32,7 @@ export const useTasks = () => {
 
         await localTaskRepository.saveTasks(tasks)
 
+        setLoadStatus('ready')
         setStorageStatus({ error: null, canSave: true })
         } catch {
             setStorageStatus({ 
@@ -60,6 +41,34 @@ export const useTasks = () => {
             })
         }
     }
+
+    useEffect(() => {
+        let active = true
+
+        const loadTasks = async () => {
+            try {
+               const loadedTasks = await localTaskRepository.loadTasks()
+               if (!active) return
+
+               setTasks(loadedTasks)
+               setStorageStatus({ error: null, canSave: true })
+               setLoadStatus('ready')
+            } catch {
+                if (!active) return
+                setLoadStatus('error')
+                setStorageStatus({ 
+                    error: 'Could not load saved tasks. Your stored data has not been changed.', 
+                    canSave: false 
+                })
+            }
+        }
+
+        loadTasks()
+
+        return () => {
+            active = false
+        }
+    }, [loadAttempt])
 
     useEffect(() => {
        
@@ -78,15 +87,9 @@ export const useTasks = () => {
 
         persistTasks()
 
-        
-    
-    
     }, [tasks, storageStatus.canSave])
     
-
-    
-
-    return { tasks, setTasks, storageError: storageStatus.error, recoverStorage}
+    return { tasks, setTasks, storageError: storageStatus.error, recoverStorage, loadStatus, retryLoad}
 
 }
 
