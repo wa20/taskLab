@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react"
 import type { ITask } from "@tasklab/core"
-import { loadLocalTasks, saveLocalTasks } from '../storage/local-task-source'
+import { loadLocalTasks } from '../storage/local-task-source'
 
 import { demoTasks } from "../data/demo-tasks"
+import { localTaskRepository } from "../storage/local-task-repository"
 
 
 export type IInitialTaskState = {
@@ -41,14 +42,15 @@ export const useTasks = () => {
     const [storageStatus, setStorageStatus ] = useState<{ error: string | null; canSave: boolean }>(storageStatusStartingData)
     
 
-    const recoverStorage = () => {
+    const recoverStorage = async() => {
 
         const confirmed = window.confirm('Replace saved data with the tasks currently displayed?')
 
         if(!confirmed) return
 
         try {
-        saveLocalTasks(tasks)
+
+        await localTaskRepository.saveTasks(tasks)
 
         setStorageStatus({ error: null, canSave: true })
         } catch {
@@ -63,16 +65,20 @@ export const useTasks = () => {
        
         if(!storageStatus.canSave) return
 
-        try {
-            saveLocalTasks(tasks) 
-        } catch {
-            // Report the storage failure and block further automatic saves.
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setStorageStatus({ 
-                error: 'Could not save tasks. Your changes are still available until you close or refresh this page.', 
-                canSave: false 
-            })
+        const persistTasks = async () => {
+            try {
+                await localTaskRepository.saveTasks(tasks)
+            } catch {
+                setStorageStatus({ 
+                    error: 'Could not save tasks. Your changes are still available until you close or refresh this page.', 
+                    canSave: false 
+                })
+            } 
         }
+
+        persistTasks()
+
+        
     
     
     }, [tasks, storageStatus.canSave])
