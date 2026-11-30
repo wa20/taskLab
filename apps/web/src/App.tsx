@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
 import {  deleteTask, getTaskSummary, updateTask, addTask, searchTasks, sortTasks } from '@tasklab/core'
-import { demoTasks } from './data/demo-tasks'
 import SummaryCards from './components/SummaryCards'
 import Toolbar from './components/Toolbar'
 import type { IStatusFilter, IPriorityFilter } from './components/Toolbar'
 import TaskBoard from './components/TaskBoard'
 import TaskForm from './components/TaskForm'
+import { useTasks } from './hooks/useTasks'
 import './styles/app.css'
 
 function App() {
-  const [tasks, setTasks] = useState<ITask[]>(demoTasks)
+  const { tasks, setTasks, storageError, recoverStorage } = useTasks()
   const [isTaskFormOpen, setIsTaskFormOpen] = useState<boolean>(false)
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string>('')
@@ -131,6 +131,13 @@ function App() {
           </button>
         </header>
         <main className="app-main">
+          
+          {storageError && (
+            <>
+              <p role="alert">{storageError}</p>
+              <button type='button' onClick={recoverStorage}>Replace saved data with current tasks.</button>
+            </> 
+            )}
           {operationError && <p role="alert">{operationError}</p>}
 
           {editingTaskId && <p>Editting: {editingTask?.title} </p>}
