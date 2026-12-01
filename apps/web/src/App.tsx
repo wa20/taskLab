@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import type { ITask, ITaskPriority, ITaskStatus } from '@tasklab/core'
 import {  deleteTask, getTaskSummary, updateTask, addTask, searchTasks, sortTasks } from '@tasklab/core'
 import SummaryCards from './components/SummaryCards'
@@ -17,6 +17,9 @@ function App() {
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [priorityFilter, setPriorityFilter] = useState<IPriorityFilter >('all')
   const [statusFilter, setStatusFilter] = useState<IStatusFilter>('all')
+
+  const newTaskButtonRef = useRef<HTMLButtonElement>(null)
+  const editButtonRef = useRef<HTMLButtonElement>(null)
 
   const summary = getTaskSummary(tasks)
   const searchedTasks = searchTasks(tasks, searchQuery)
@@ -75,9 +78,10 @@ function App() {
   }
 
 
-  const handleEditTask = (taskId: string ) => {
+  const handleEditTask = (taskId: string, trigger: HTMLButtonElement ) => {
     setEditingTaskId(taskId)
     setIsTaskFormOpen(true)
+    editButtonRef.current = trigger
   }
 
   const onDelete = (taskId: string) => {
@@ -125,6 +129,7 @@ function App() {
           </div>
           <button 
             type='button' 
+            ref={newTaskButtonRef}
             onClick={() => {
                setEditingTaskId(null)
                setIsTaskFormOpen(true)
@@ -148,7 +153,14 @@ function App() {
           {isTaskFormOpen && 
             <TaskForm 
               onSave={editingTask ? handleSaveTask : handleOnCreateButton}
-              onCancel={handleCancelButton} 
+              onCancel={() => { 
+                handleCancelButton()
+                if(editingTaskId === null){
+                 newTaskButtonRef.current?.focus()  
+                } else {
+                  editButtonRef.current?.focus()
+                }
+              }} 
               initialTask={editingTask}
               key={editingTaskId ?? 'create'}
               />}  

@@ -4,7 +4,7 @@ import type { ITask, ITaskStatus } from "@tasklab/core";
 type ITaskCardProps = {
     task: ITask
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
-    onEdit: (taskId: string) => void
+    onEdit: (taskId: string, trigger: HTMLButtonElement) => void
     onDelete: (taskId: string) => void
 }
 
@@ -45,8 +45,8 @@ const TaskCard = (props: ITaskCardProps) => {
             <option value="done">Done</option>
         </select>
 
-    <button type="button" onClick={() => props.onEdit(props.task.id)}>Edit</button>
-    <button type="button" onClick={() => props.onDelete(props.task.id)}>Delete</button>
+    <button type="button" aria-label={`Edit ${props.task.title}`} onClick={(e) => props.onEdit(props.task.id, e.currentTarget)}>Edit</button>
+    <button type="button" aria-label={`Delete ${props.task.title}`} onClick={() => props.onDelete(props.task.id)}>Delete</button>
         
     </article>
     

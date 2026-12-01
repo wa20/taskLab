@@ -53,8 +53,11 @@ const TaskForm = (props: ITaskFormProps) => {
             name="title" 
             id="task-title" 
             value={title} onChange={(e) => setTitle(e.currentTarget.value)}
+            autoFocus 
+            aria-describedby={titleError ? "task-title-error" : undefined}
             />
-            {titleError && <p role="alert">{titleError}</p> }
+            {titleError && 
+            <p id="task-title-error" role="alert" >{titleError}</p> }
 
         <label htmlFor="new-task-priority">Priority</label>
         <select id="new-task-priority" value={priority} onChange={(e) => selectPriorty(e.currentTarget.value)}>

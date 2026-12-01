@@ -5,7 +5,7 @@ import TaskColumn from "./TaskColumn"
 type ITaskBoardProps = {
     tasks: readonly ITask[]
     onStatusChange: (taskId: string, nextStatus: ITaskStatus) => void
-    onEdit: (taskId: string) => void
+    onEdit: (taskId: string, trigger: HTMLButtonElement) => void
     onDelete: (taskId: string) => void
 }
 
