@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import App from "./App";
 
 
@@ -52,6 +52,120 @@ describe('task creation', () => {
        within(totalCard).getByText('6')
 
 
+    })
+
+
+    it('rejects a title containing only spaces', async() => {
+        const user = userEvent.setup()
+        render(<App />)
+
+        const newTaskButton = await screen.findByRole('button', { name: 'New Task' })
+        await user.click(newTaskButton)
+
+        const titleInput = screen.getByLabelText('Title')
+        await user.type(titleInput, '  ')
+        expect(titleInput).toHaveValue('  ')
+
+        const CreateTaskButton = await screen.findByRole('button', { name: 'Create Task' })
+        await user.click(CreateTaskButton)
+
+        const alert = screen.getByRole('alert')
+        expect(alert).toHaveTextContent('Enter a task title.')
+        
+        const summary = screen.getByRole('region', { name: 'Task summary' })
+        const totalCard = within(summary).getByText('Total Tasks:').closest('div')
+
+        if (totalCard === null) {
+                throw new Error('Expected summary output')
+        }
+        within(totalCard).getByText('5')
+    })
+
+    it('moves a task from To do to Done', async() => {
+        const user = userEvent.setup()
+        render(<App />)
+
+        const toDoHeading = await screen.findByRole('heading', { name: /^To do:/i })
+        
+        const toDoColumn = toDoHeading.closest('section')
+
+        if (toDoColumn === null) {
+            throw new Error('Expected Heading input')
+        }
+
+        const heading = within(toDoColumn).getByRole('heading', { name: 'Research UI patterns' })
+
+        const card = heading.closest('article')
+            if (card === null) {
+                throw new Error('Expected Heading input')
+            }
+        const statusSelect = within(card).getByLabelText('Status:')
+        await user.selectOptions(statusSelect, 'done')
+
+        const taskStillInToDo = within(toDoColumn).queryByRole('heading', {
+            name: 'Research UI patterns',
+            })
+        expect(taskStillInToDo).not.toBeInTheDocument()
+
+        const doneHeading = await screen.findByRole('heading', { name: /^Done:/i })
+        
+        const doneColumn = doneHeading.closest('section')
+
+        if (doneColumn === null) {
+            throw new Error('Expected Heading input')
+        }
+        
+       const taskStillInDone = within(doneColumn).getByRole('heading', { name: 'Research UI patterns' })
+
+       expect(taskStillInDone).toBeInTheDocument()
+
+    })
+
+
+    it('filters tasks by title regardless of case and restores them when cleared', async () =>{
+        const user = userEvent.setup()
+        render(<App />)
+
+        await screen.findByRole('searchbox', { name: 'Search tasks' })
+
+        const titleInput = screen.getByLabelText('Search tasks')
+        await user.type(titleInput, 'TEST')
+        expect(titleInput).toHaveValue('TEST')
+
+        const matchingTask = screen.getByRole('heading', { name: 'Write unit tests' })
+        expect(matchingTask).toBeInTheDocument()
+
+        const nonMatchingTask = screen.queryByRole('heading', { name: 'Research UI patterns' })
+        expect(nonMatchingTask).not.toBeInTheDocument()
+
+        await user.clear(titleInput)
+        screen.getByRole('heading', { name: 'Research UI patterns' })
+        
+    })
+
+
+    it('deletes a task after confirmation', async () => {
+        const user = userEvent.setup()
+        render(<App />)
+
+        const taskName = 'Research UI patterns'
+        const taskHeading = await screen.findByRole('heading', { name: taskName })
+        const card = taskHeading.closest('article')
+        if (card === null) {
+            throw new Error(`Expected a task card for ${taskName}`)
+        }
+
+        const deleteButton = within(card).getByRole('button', { name: 'Delete' })
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        try {
+            await user.click(deleteButton)
+
+            expect(confirm).toHaveBeenCalledTimes(1)
+            expect(screen.queryByRole('heading', { name: taskName })).not.toBeInTheDocument()
+            expect(screen.getByRole('heading', { name: 'Write unit tests' })).toBeInTheDocument()
+        } finally {
+            confirm.mockRestore()
+        }
     })
 
 })
