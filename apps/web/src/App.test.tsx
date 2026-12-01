@@ -54,6 +54,37 @@ describe('task creation', () => {
 
     })
 
+    it('closes the form and returns focus to New Task after keyboard cancellation', async () => {
+        const user = userEvent.setup()
+        render(<App />)
+
+        const newTaskButton = await screen.findByRole('button', { name: 'New Task' })
+        await user.tab()
+        expect(newTaskButton).toHaveFocus()
+        await user.keyboard('{Enter}')
+
+
+        const titleInput = screen.getByLabelText('Title')
+        expect(titleInput).toHaveFocus()
+
+        await user.tab()
+        await user.tab()
+        await user.tab()
+
+        const cancelNewTaskButton = await screen.findByRole('button', { name: 'Cancel' })
+        expect(cancelNewTaskButton).toHaveFocus()
+
+        await user.keyboard('{Enter}')
+
+        expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+        expect(newTaskButton).toHaveFocus()
+
+        
+        
+
+
+    })
+
 
     it('rejects a title containing only spaces', async() => {
         const user = userEvent.setup()
@@ -155,7 +186,7 @@ describe('task creation', () => {
             throw new Error(`Expected a task card for ${taskName}`)
         }
 
-        const deleteButton = within(card).getByRole('button', { name: 'Delete' })
+        const deleteButton = within(card).getByRole('button', { name: `Delete ${taskName}`})
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
         try {
             await user.click(deleteButton)
