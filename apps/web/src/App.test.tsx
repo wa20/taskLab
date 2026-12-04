@@ -199,4 +199,38 @@ describe('task creation', () => {
         }
     })
 
+    it('Clears all filters when clear all button is clicked', async() => {
+        const user = userEvent.setup()
+        render(<App />)
+
+        await screen.findByRole('searchbox', { name: 'Search tasks' })
+
+        const titleInput = screen.getByLabelText('Search tasks')
+        await user.type(titleInput, 'test')
+        expect(titleInput).toHaveValue('test')
+
+
+        const priorityFilter = screen.getByRole('combobox', { name: 'Priority' })
+        await user.selectOptions(priorityFilter, '1')
+        expect(priorityFilter).toHaveValue('1')
+
+        const statusFilter = screen.getByRole('combobox', { name: 'Status' })
+        await user.selectOptions(statusFilter, 'in-progress')
+        expect(statusFilter).toHaveValue('in-progress')
+
+        const missingHeading = screen.queryByRole('heading', { name: 'Research UI patterns' });
+        expect(missingHeading).not.toBeInTheDocument();
+
+        const clearTaskButton = await screen.findByRole('button', { name: /clear all/i })
+        await user.click(clearTaskButton)
+        expect(titleInput).toHaveFocus()
+        expect(titleInput).toHaveValue('');
+        expect(priorityFilter).toHaveValue('all');
+        expect(statusFilter).toHaveValue('all');
+
+        const visibleTasks = await screen.getByRole('heading',{ name: 'Research UI patterns' });
+        expect(visibleTasks).toBeInTheDocument()
+
+    })
+
 })

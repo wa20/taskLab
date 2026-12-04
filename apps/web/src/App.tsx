@@ -20,6 +20,7 @@ function App() {
 
   const newTaskButtonRef = useRef<HTMLButtonElement>(null)
   const editButtonRef = useRef<HTMLButtonElement>(null)
+  const searchBarRef = useRef<HTMLInputElement>(null)
 
   const summary = getTaskSummary(tasks)
   const searchedTasks = searchTasks(tasks, searchQuery)
@@ -116,6 +117,14 @@ function App() {
     setIsTaskFormOpen(false)
   }
 
+  const handleClearAll = () => {
+    setSearchQuery('')
+    setPriorityFilter('all')
+    setStatusFilter('all')
+  }
+
+  const isFiltered = searchQuery !== '' || priorityFilter !== 'all' || statusFilter !== 'all'
+
   return (
     <>
       { loadStatus === 'loading'  && <p role="status">Loading tasks…</p>}
@@ -175,6 +184,13 @@ function App() {
               onPriorityChange={setPriorityFilter}
               statusFilter={statusFilter}
               onStatusChange={setStatusFilter}
+              isFiltered={isFiltered}
+              onClearAll={ () => {
+                handleClearAll()
+                if( isFiltered === null){
+                 searchBarRef.current?.focus()  
+                } 
+              }}
               />
           </section>
           <p> Sorted by priority, then oldest first.</p>
