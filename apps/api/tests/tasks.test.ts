@@ -3,7 +3,7 @@ import { buildApp } from "../src/app.js";
 import { createMemoryTaskRepository } from "../src/repositories/memory-task-repository.js";
 import { ITask } from "@tasklab/core";
 
-describe('', () => {
+describe('Task read routes', () => {
 
     const task: ITask = {
             id: 'task-101',
@@ -57,7 +57,7 @@ describe('', () => {
         }   
     })
 
-    it('', async() => {
+    it('returns stored tasks for GET /tasks', async() => {
 
         const app = buildApp(createMemoryTaskRepository([ task ]))
 
@@ -78,7 +78,7 @@ describe('', () => {
         }  
     })
 
-     it('', async() => {
+     it('returns an empty list for GET /tasks when no tasks are stored', async() => {
 
         const app = buildApp(createMemoryTaskRepository())
 
