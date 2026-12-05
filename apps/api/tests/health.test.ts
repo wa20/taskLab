@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { buildApp } from "../src/app.js";
+import { createMemoryTaskRepository } from "../src/repositories/memory-task-repository.js";
 
 describe('', () => {
 
     it('returns 200 and ok for GET /health', async()=> {
 
-        const app = buildApp()
+        const app = buildApp(createMemoryTaskRepository())
 
         try {
         
