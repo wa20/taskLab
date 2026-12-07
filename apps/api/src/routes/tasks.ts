@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { ITaskRepository } from '../repositories/task-repository.js'
+import { createTaskSchema } from '../validation/task-schemas.js'
+import { ITask } from '@tasklab/core'
 
 
 export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskRepository) => {
@@ -22,7 +24,34 @@ export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskReposi
        }
 
        return { task }
-       
+    })
+
+    app.post('/tasks', async (request, reply) => {
+
+      const parsed = createTaskSchema.safeParse(request.body)
+
+      if(!parsed.success){
+         reply.code(400)
+
+        return { error: { code: 'VALIDATION_ERROR', message: 'Invalid task data' } }
+      }
+
+      const {title, priority } = parsed.data
+
+      const task: ITask = {
+         id: crypto.randomUUID(),
+         title,
+         priority,
+         status: 'todo',
+         createdAt: new Date().toISOString()
+      }
+
+      await repository.create(task)
+
+      reply.code(201)
+
+      return { task }
+
     })
 
 

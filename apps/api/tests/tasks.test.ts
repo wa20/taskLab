@@ -100,3 +100,70 @@ describe('Task read routes', () => {
     })
     
 })
+
+describe('POST /tasks', () => {
+
+    const expectedTask = {
+            id: expect.any(String),
+            title: 'Write tests',
+            status: 'todo',
+            priority: 1,
+            createdAt: expect.any(String)
+        } 
+
+    it('creates a task and includes it in the task list', async () => {
+        const app = buildApp(createMemoryTaskRepository())
+
+        try {
+        
+            const response = await app.inject({
+                method: 'POST',
+                url: '/tasks',
+                payload: { 
+                    title: '  Write tests  ', 
+                    priority: 1 
+                }
+            })
+
+            expect(response.statusCode).toBe(201)
+            expect(response.json()).toEqual({ task: expectedTask })
+
+            const createdTask = response.json().task
+            const listResponse = await app.inject({
+                method: 'GET',
+                url: '/tasks',
+            })
+
+            expect(listResponse.statusCode).toBe(200)
+            expect(listResponse.json()).toEqual({ tasks: [createdTask] })
+
+        } finally {
+            
+            await app.close()
+        }  
+    })
+
+    it.each([
+        { name: 'a string priority', payload: { title: 'Write tests', priority: '1' } },
+        { name: 'an incorrect priority', payload: { title: 'Write tests', priority: 4 } },
+        { name: 'a missing priority', payload: { title: 'Write tests' } },
+        { name: 'an empty title', payload: { title: '   ', priority: 1 } }
+    ])(`rejects $name`, async ({ payload }) => {
+        const app = buildApp(createMemoryTaskRepository())
+
+        try {
+        
+            const response = await app.inject({
+                method: 'POST',
+                url: '/tasks',
+                payload
+            })
+
+            expect(response.statusCode).toBe(400)
+            expect(response.json().error.code).toEqual('VALIDATION_ERROR')
+        } finally {
+            
+            await app.close()
+        }  
+    })
+})
