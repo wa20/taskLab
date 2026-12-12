@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { ITaskRepository } from '../repositories/task-repository.js'
-import { createTaskSchema } from '../validation/task-schemas.js'
+import { createTaskSchema, updateTaskSchema } from '../validation/task-schemas.js'
 import { ITask } from '@tasklab/core'
 
 
@@ -52,6 +52,33 @@ export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskReposi
 
       return { task }
 
+    })
+
+    app.patch<{ Params: { id: string } }>('/tasks/:id', async (request, reply) => {
+
+
+      const parsed = updateTaskSchema.safeParse(request.body)
+
+      if (!parsed.success) {
+      reply.code(400)
+      return { error: { code: 'VALIDATION_ERROR', message: 'Invalid task data' } }
+      }
+
+      const task = await repository.update(request.params.id, parsed.data)
+      
+
+      if (task === undefined ){
+      reply.code(404)
+
+      return { error: { code: 'NOT_FOUND', message: 'Task not found' } }
+      }
+       return { task }
+    })
+
+    app.delete<{ Params: { id: string } }>('/tasks/:id', async (request, reply) => {
+      await repository.delete(request.params.id)
+      
+      return reply.code(204).send()
     })
 
 

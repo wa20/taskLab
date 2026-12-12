@@ -1,5 +1,5 @@
-import type { ITask } from "@tasklab/core";
-import { addTask } from "@tasklab/core";
+import type { ITask, ITaskChanges } from "@tasklab/core";
+import { addTask, deleteTask, updateTask } from "@tasklab/core";
 import type { ITaskRepository } from "./task-repository.js"
 
 export const createMemoryTaskRepository = (initialTasks: readonly ITask[] = []): ITaskRepository => {
@@ -18,6 +18,18 @@ export const createMemoryTaskRepository = (initialTasks: readonly ITask[] = []):
         async create(task: ITask){
             
            storedTasks = addTask(storedTasks, task)
+        },
+        async update(id: string,  changes: ITaskChanges) {
+
+            const taskToUpdate = storedTasks.findIndex(task => task.id === id )
+
+            if (taskToUpdate === -1) return undefined
+
+            storedTasks = updateTask(storedTasks, id, changes)
+            return structuredClone(storedTasks[taskToUpdate])
+        },
+        async delete(id: string){
+            storedTasks = deleteTask(storedTasks, id)
         }
     }
 }

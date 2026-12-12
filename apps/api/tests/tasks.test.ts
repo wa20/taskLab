@@ -3,15 +3,15 @@ import { buildApp } from "../src/app.js";
 import { createMemoryTaskRepository } from "../src/repositories/memory-task-repository.js";
 import { ITask } from "@tasklab/core";
 
-describe('Task read routes', () => {
-
-    const task: ITask = {
+const task: ITask = {
             id: 'task-101',
             title: 'Research UI patterns',
             status: 'todo',
             priority: 2,
             createdAt: '2026-11-01T09:00:00.000Z'
         } 
+
+describe('Task read routes', () => {
 
     it('returns the task for a known ID', async()=> {
 
@@ -167,3 +167,136 @@ describe('POST /tasks', () => {
         }  
     })
 })
+
+describe('PATCH /tasks/:id', () => {
+
+    it('can update a tasks status', async () => {
+        const app = buildApp(createMemoryTaskRepository([task]))
+
+        try {
+            const response = await app.inject({
+                method: 'PATCH',
+                url: `/tasks/${task.id}`,
+                payload: { status: 'done' }
+            })
+
+            expect(response.statusCode).toBe(200)
+            expect(response.json()).toEqual({ task: { ...task, status: 'done' } })
+            
+        } finally {
+            
+            await app.close()
+        }  
+    })
+
+    // it('rejects an empty update', async () => {
+    //     const app = buildApp(createMemoryTaskRepository([task]))
+
+    //     try {
+    //         const response = await app.inject({
+    //             method: 'PATCH',
+    //             url: `/tasks/${task.id}`,
+    //             payload: {}
+    //         })
+
+    //         expect(response.statusCode).toBe(400)
+    //         expect(response.json().error.code).toEqual('VALIDATION_ERROR')
+            
+    //     } finally {
+    //         await app.close()
+    //     }
+    // })
+
+    it.each([
+        { name: 'an empty update', payload: {} },
+        { name: 'an update containing id', payload: { status: 'done', id: 'task-999' } },
+    ])(`rejects $name`, async ({ payload }) => {
+        const app = buildApp(createMemoryTaskRepository([]))
+
+        try {
+            const response = await app.inject({
+                method: 'PATCH',
+                url: `/tasks/${task.id}`,
+                payload
+            })
+
+            expect(response.statusCode).toBe(400)
+            expect(response.json().error.code).toEqual('VALIDATION_ERROR')
+            
+        } finally {
+            await app.close()
+        }
+    })
+
+
+    it('returns 404 for a missing task ID', async () => {
+        const app = buildApp(createMemoryTaskRepository([task]))
+
+        try {
+            const response = await app.inject({
+                method: 'PATCH',
+                url: `/tasks/missing`,
+                payload: { status: 'done' }
+            })
+
+            expect(response.statusCode).toBe(404)
+            expect(response.json().error.code).toEqual('NOT_FOUND')
+            
+        } finally {
+            await app.close()
+        }
+    })
+})
+
+describe('DELETE /tasks/:id', () => {
+
+    it('delets task', async () => {
+        const app = buildApp(createMemoryTaskRepository([task]))
+
+        try {
+            const deleteResponse = await app.inject({
+                method: 'DELETE',
+                url: `/tasks/${task.id}`
+            })
+
+            expect(deleteResponse.statusCode).toBe(204)
+            expect(deleteResponse.body).toEqual('')
+
+
+            const listResponse = await app.inject({
+                method: 'GET',
+                 url: `/tasks`
+            })
+
+            expect(listResponse.json()).toEqual({ tasks: [] })
+
+
+            const repeatDeleteResponse = await app.inject({
+                method: 'DELETE',
+                url: `/tasks/${task.id}`
+            })
+
+             expect(repeatDeleteResponse.statusCode).toBe(204)
+            expect(repeatDeleteResponse.body).toEqual('')
+            
+        } finally {
+            await app.close()
+        }
+    })
+    
+})
+
+it('returns a copy of the updated task', async () => {
+
+            const repository = createMemoryTaskRepository([task])
+            const updatedTask = await repository.update(task.id, { status: 'done' })
+
+            if (!updatedTask) throw new Error('Expected the task to be updated')
+
+            updatedTask.title = 'Changed by caller'
+
+            const storedTask = await repository.findById(task.id)
+            expect(storedTask?.title).toBe(task.title)
+            expect(storedTask?.status).toBe('done')
+        
+    })
