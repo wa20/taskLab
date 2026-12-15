@@ -300,3 +300,110 @@ it('returns a copy of the updated task', async () => {
             expect(storedTask?.status).toBe('done')
         
     })
+
+
+    describe('GET /summary', () => {
+
+        it('returns zero counts for an empty repository', async () => {
+            
+            const app = buildApp(createMemoryTaskRepository())
+
+            try {
+                const response = await app.inject({
+                method: 'GET',
+                url: `/summary`
+            })
+
+            expect(response.statusCode).toBe(200)
+            expect(response.json()).toEqual({
+                total: 0, 
+                todo: 0, 
+                inProgress: 0, 
+                done: 0, 
+                completionPercent: 0
+            })
+
+                
+            } finally {
+                await app.close()
+            }
+        })
+    })
+
+    describe('GET /summary', () => {
+
+        it('returns counts for populated repository', async () => {
+
+            const tasks: ITask[] = [
+                task,
+                { ...task, id: 'task-102', status: 'in-progress' },
+                { ...task, id: 'task-103', status: 'done' },
+                { ...task, id: 'task-104', status: 'todo' },
+                { ...task, id: 'task-105', status: 'in-progress' }
+            ]
+            
+            const app = buildApp(createMemoryTaskRepository(tasks))
+
+            try {
+                const response = await app.inject({
+                method: 'GET',
+                url: `/summary`
+            })
+
+            expect(response.statusCode).toBe(200)
+            expect(response.json()).toEqual({
+                total: 5, 
+                todo: 2, 
+                inProgress: 2, 
+                done: 1, 
+                completionPercent: 20
+            })
+
+                
+            } finally {
+                await app.close()
+            }
+        })
+    })
+
+
+it('creates, reads, updates, summarizes, and deletes a task', async () => {
+    const app = buildApp(createMemoryTaskRepository())
+
+    try {
+        const createResponse = await app.inject({
+            method: 'POST',
+            url: '/tasks',
+            payload: { title: 'Sequence task', priority: 1 }
+        })
+        expect(createResponse.statusCode).toBe(201)
+        const { task: createdTask } = createResponse.json<{ task: ITask }>()
+
+        const taskUrl = `/tasks/${createdTask.id}`
+        const readResponse = await app.inject({ method: 'GET', url: taskUrl })
+        expect(readResponse.statusCode).toBe(200)
+        expect(readResponse.json()).toEqual({ task: createdTask })
+
+        const updateResponse = await app.inject({
+            method: 'PATCH',
+            url: taskUrl,
+            payload: { status: 'done' }
+        })
+        expect(updateResponse.statusCode).toBe(200)
+        expect(updateResponse.json()).toEqual({ task: { ...createdTask, status: 'done' } })
+
+        const summaryResponse = await app.inject({ method: 'GET', url: '/summary' })
+        expect(summaryResponse.statusCode).toBe(200)
+        expect(summaryResponse.json()).toMatchObject({ total: 1, done: 1, completionPercent: 100 })
+
+        const deleteResponse = await app.inject({ method: 'DELETE', url: taskUrl })
+        expect(deleteResponse.statusCode).toBe(204)
+
+        const missingResponse = await app.inject({ method: 'GET', url: taskUrl })
+        expect(missingResponse.statusCode).toBe(404)
+
+    } finally {
+        
+        await app.close()
+    }
+})

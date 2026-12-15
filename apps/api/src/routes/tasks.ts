@@ -1,8 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import type { ITaskRepository } from '../repositories/task-repository.js'
 import { createTaskSchema, updateTaskSchema } from '../validation/task-schemas.js'
-import { ITask } from '@tasklab/core'
+import { getTaskSummary, ITask } from '@tasklab/core'
 
+
+const taskNotFoundBody = {
+  error: { code: 'NOT_FOUND', message: 'Task not found' }
+} 
 
 export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskRepository) => {
 
@@ -20,7 +24,7 @@ export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskReposi
        if (task === undefined ){
         reply.code(404)
 
-        return { error: { code: 'NOT_FOUND', message: 'Task not found' } }
+        return taskNotFoundBody
        }
 
        return { task }
@@ -70,7 +74,7 @@ export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskReposi
       if (task === undefined ){
       reply.code(404)
 
-      return { error: { code: 'NOT_FOUND', message: 'Task not found' } }
+      return taskNotFoundBody
       }
        return { task }
     })
@@ -81,5 +85,10 @@ export const registerTaskRoutes = (app: FastifyInstance, repository: ITaskReposi
       return reply.code(204).send()
     })
 
+    app.get('/summary', async () => {
+   
+     const tasks = await repository.list()
 
+     return getTaskSummary(tasks)
+    })
 }
